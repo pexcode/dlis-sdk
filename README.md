@@ -2,7 +2,7 @@
 
 Official TypeScript/JavaScript SDK from [Pexcode](https://pexcode.com) for integrating with the **DLIS API** (delivery and logistics management platform).
 
-The SDK supports shipment creation, cost calculation, branch and region management, ledger tracking, and webhook configuration.
+The SDK supports shipment creation, status lookup, cost calculation, branch and region management, ledger tracking, and webhook configuration.
 
 ---
 
@@ -159,6 +159,7 @@ const cities = await dlis.GetCitiesListInByRegion(regions[0].id);
 |--------|-------------|
 | `GetList(page?, pageSize?)` | Fetches paginated shipment list (default: page 1, 10 items) |
 | `GetShipmentDetails(id)` | Fetches a single shipment by ID |
+| `GetShipmentStatusList(ids)` | Returns current status for up to 20 shipment IDs (unknown/out-of-scope IDs are omitted) |
 | `CreateShipment(payload)` | Creates one or more shipments (accepts an array) |
 | `CancelOne(id)` | Cancels a shipment |
 | `ReportOne(id, body)` | Reports an issue with a shipment (`{ reportId: number }`) |
@@ -167,6 +168,7 @@ const cities = await dlis.GetCitiesListInByRegion(regions[0].id);
 ```typescript
 const shipments = await dlis.GetList(1, 20);
 const details = await dlis.GetShipmentDetails("shipment-id");
+const statuses = await dlis.GetShipmentStatusList(["shipment-id-1", "shipment-id-2"]);
 const created = await dlis.CreateShipment([/* ... */]);
 await dlis.CancelOne("shipment-id");
 await dlis.ReportOne("shipment-id", { reportId: 1 });
@@ -271,6 +273,17 @@ Optional line items on create (`contentsItem`). Operator UI usually omits `id`; 
 | `id` | `string \| number` | No | External reference id; omit when unused |
 | `type` | `string` | No | Free-text item type |
 | `details` | `string` | No | Free-text notes for this line item |
+
+### Status List Item — `ShipmentStatusListItem`
+
+Returned by `GetShipmentStatusList()`.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | `string` | Yes | Shipment ID |
+| `uuid` | `string` | Yes | Shipment UUID |
+| `status` | `number` | Yes | Current shipment status code |
+| `updatedAt` | `string` | No | Last status update timestamp |
 
 ### Receiver Info — `ClientCreationAttributes`
 

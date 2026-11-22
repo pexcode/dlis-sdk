@@ -6,8 +6,10 @@ import type { CheckBlackListAttribute } from '../models/CheckBlackListAttribute'
 import type { ClientAttributes } from '../models/ClientAttributes';
 import type { HttpSuccess } from '../models/HttpSuccess';
 import type { SdkShipmentsCreationAttributes } from '../models/SdkShipmentsCreationAttributes';
+import type { SdkShipmentStatusListBody } from '../models/SdkShipmentStatusListBody';
 import type { ShipmentId } from '../models/ShipmentId';
 import type { shipmentsAttributes } from '../models/shipmentsAttributes';
+import type { ShipmentStatusListItem } from '../models/ShipmentStatusListItem';
 import type { CancelablePromise } from '../core/CancelablePromise';
 import { OpenAPI } from '../core/OpenAPI';
 import { request as __request } from '../core/request';
@@ -26,6 +28,23 @@ export class SdkShipmentsControllerService {
             path: {
                 'id': id,
             },
+        });
+    }
+    /**
+     * Return current status for the given shipment ids belonging to this SDK app.
+     * At most 20 ids per request; unknown or out-of-scope ids are omitted.
+     * @param requestBody
+     * @returns ShipmentStatusListItem Ok
+     * @throws ApiError
+     */
+    public static getShipmentStatusList(
+        requestBody: SdkShipmentStatusListBody,
+    ): CancelablePromise<Array<ShipmentStatusListItem>> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/sdk/v2/shipments/status-list',
+            body: requestBody,
+            mediaType: 'application/json',
         });
     }
     /**

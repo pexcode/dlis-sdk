@@ -17,6 +17,7 @@ import { tenantsAttributes } from "./api/models/tenantsAttributes";
 import { SdkShipmentsControllerService } from "./api/services/SdkShipmentsControllerService";
 import { shipmentsAttributes } from "./api/models/shipmentsAttributes";
 import { SdkShipmentsCreationAttributes } from "./api/models/SdkShipmentsCreationAttributes";
+import { ShipmentStatusListItem } from "./api/models/ShipmentStatusListItem";
 
 const SDK_api_ver = "v3";
 
@@ -70,6 +71,20 @@ export class DLISystem {
 
   async GetShipmentDetails(id: string): Promise<shipmentsAttributes> {
     const { result, error } = await ApiCall(() => SdkShipmentsControllerService.getShipmentDetails(id))
+    if (result) {
+      return result;
+    }
+    throw error;
+  }
+
+  /**
+   * Return current status for the given shipment ids belonging to this SDK app.
+   * At most 20 ids per request; unknown or out-of-scope ids are omitted.
+   */
+  async GetShipmentStatusList(shipmentIds: string[]): Promise<ShipmentStatusListItem[]> {
+    const { result, error } = await ApiCall(() =>
+      SdkShipmentsControllerService.getShipmentStatusList({ shipmentIds })
+    )
     if (result) {
       return result;
     }
