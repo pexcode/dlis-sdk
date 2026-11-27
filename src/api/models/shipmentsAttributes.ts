@@ -55,7 +55,7 @@ export type shipmentsAttributes = {
     status: number;
     createdAt?: string;
     updatedAt?: string;
-    uuid: string;
+    publicTrackingId: string;
     roadGroupId?: string;
     /**
      * V1: sm/md/lg. V2: dimensions string e.g. "50×50×50".

@@ -5,7 +5,7 @@
 import type { ShipmentId } from './ShipmentId';
 export type ShipmentStatusListItem = {
     id: ShipmentId;
-    uuid: string;
+    publicTrackingId: string;
     status: number;
     updatedAt?: string;
 };

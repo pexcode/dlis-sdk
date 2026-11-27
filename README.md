@@ -281,7 +281,7 @@ Returned by `GetShipmentStatusList()`.
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | `id` | `string` | Yes | Shipment ID |
-| `uuid` | `string` | Yes | Shipment UUID |
+| `publicTrackingId` | `string` | Yes | Customer-facing tracking code |
 | `status` | `number` | Yes | Current shipment status code |
 | `updatedAt` | `string` | No | Last status update timestamp |
 
