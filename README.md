@@ -2,7 +2,7 @@
 
 Official TypeScript/JavaScript SDK from [Pexcode](https://pexcode.com) for integrating with the **DLIS API** (delivery and logistics management platform).
 
-The SDK supports shipment creation, status lookup, cost calculation, branch and region management, ledger tracking, and webhook configuration.
+The SDK supports shipment creation, status lookup, return requests, cost calculation, branch and region management, ledger tracking, and webhook configuration.
 
 ---
 
@@ -161,9 +161,10 @@ const cities = await dlis.GetCitiesListInByRegion(regions[0].id);
 | `GetShipmentDetails(id)` | Fetches a single shipment by ID |
 | `GetShipmentStatusList(ids)` | Returns current status for up to 20 shipment IDs (unknown/out-of-scope IDs are omitted) |
 | `CreateShipment(payload)` | Creates one or more shipments (accepts an array) |
-| `CancelOne(id)` | Cancels a shipment |
-| `ReportOne(id, body)` | Reports an issue with a shipment (`{ reportId: number }`) |
-| `SendDataToCenter(ids)` | Sends shipment data to the center after preparation (accepts an array of IDs) |
+| `CancelOne(shipmentId)` | Cancels a shipment |
+| `reportShipment(shipmentId, body)` | Reports an issue with a shipment (`{ reportId: number }`) |
+| `RequestToReturnShipment(shipmentId, reason)` | Requests that the shipping tenant return the shipment; operational status is unchanged until the tenant approves or rejects |
+| `SendDataToCenter(shipmentIds)` | Sends shipment data to the center after preparation (accepts an array of IDs) |
 
 ```typescript
 const shipments = await dlis.GetList(1, 20);
@@ -171,7 +172,8 @@ const details = await dlis.GetShipmentDetails("shipment-id");
 const statuses = await dlis.GetShipmentStatusList(["shipment-id-1", "shipment-id-2"]);
 const created = await dlis.CreateShipment([/* ... */]);
 await dlis.CancelOne("shipment-id");
-await dlis.ReportOne("shipment-id", { reportId: 1 });
+await dlis.reportShipment("shipment-id", { reportId: 1 });
+await dlis.RequestToReturnShipment("shipment-id", "Customer cancelled the order");
 await dlis.SendDataToCenter(["shipment-id"]);
 ```
 
@@ -210,6 +212,7 @@ const blacklistCheck = await dlis.CheckBlackList({
 |--------|-------------|
 | `GetMyLedgerOverview()` | Summary of current balance and unpaid amounts |
 | `GetMyLedger(year?, month?)` | Financial transaction history (optional year and month) |
+| `GetShipmentLedger(shipmentId)` | Branch-ledger rows for one shipment owned by this SDK app (empty list if the shipment has no ledger entries yet) |
 
 ```typescript
 const overview = await dlis.GetMyLedgerOverview();
@@ -217,6 +220,8 @@ const overview = await dlis.GetMyLedgerOverview();
 
 const ledger = await dlis.GetMyLedger(2026, 7);
 // ledger entries include paymentMethod, paymentId, paymentDate, isPaidOnline, limitedSdkId, shipmentId
+
+const shipmentLedger = await dlis.GetShipmentLedger("shipment-id");
 ```
 
 ---
@@ -285,6 +290,17 @@ Returned by `GetShipmentStatusList()`.
 | `status` | `number` | Yes | Current shipment status code |
 | `updatedAt` | `string` | No | Last status update timestamp |
 
+### Return Request Fields (on shipment details)
+
+Returned by `GetShipmentDetails()` / `GetList()` when a return has been requested. All are `null` until a return request exists.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `returnRequestStatus` | `ReturnRequestStatusType \| null` | SDK return-request workflow status |
+| `returnRequestReason` | `string \| null` | Reason supplied by the SDK app when requesting a return |
+| `returnRequestRejectReason` | `string \| null` | Reason supplied by the tenant when rejecting a return request |
+| `returnRequestedAt` | `string \| null` | Timestamp when the return was requested |
+
 ### Receiver Info — `ClientCreationAttributes`
 
 Used when creating a shipment (`receiverInfo`).
@@ -322,7 +338,7 @@ Returned on shipment details as `senderAddressInfo` and `receiverAddressInfo`, a
 
 ### Ledger Entry — `BranchLedgerAttributes`
 
-Returned by `GetMyLedger()`.
+Returned by `GetMyLedger()` and `GetShipmentLedger()`.
 
 | Field | Type | Required |
 |-------|------|----------|
@@ -389,6 +405,14 @@ Returned by `GetMyLedger()`.
 | `sdk` | SDK |
 | `android` | Android app |
 | `endpoint` | Endpoint |
+
+### `ReturnRequestStatusType`
+
+| Value | Description |
+|-------|-------------|
+| `PENDING` | Return requested; waiting for tenant decision |
+| `APPROVED` | Tenant approved the return |
+| `REJECTED` | Tenant rejected the return |
 
 ### `PaymentMethod`
 

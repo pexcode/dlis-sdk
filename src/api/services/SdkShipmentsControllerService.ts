@@ -2,9 +2,11 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
+import type { BranchLedgerAttributes } from '../models/BranchLedgerAttributes';
 import type { CheckBlackListAttribute } from '../models/CheckBlackListAttribute';
 import type { ClientAttributes } from '../models/ClientAttributes';
 import type { HttpSuccess } from '../models/HttpSuccess';
+import type { SdkReturnRequestBody } from '../models/SdkReturnRequestBody';
 import type { SdkShipmentsCreationAttributes } from '../models/SdkShipmentsCreationAttributes';
 import type { SdkShipmentStatusListBody } from '../models/SdkShipmentStatusListBody';
 import type { ShipmentId } from '../models/ShipmentId';
@@ -25,6 +27,24 @@ export class SdkShipmentsControllerService {
         return __request(OpenAPI, {
             method: 'GET',
             url: '/sdk/v2/shipments/shipment-details/{id}',
+            path: {
+                'id': id,
+            },
+        });
+    }
+    /**
+     * Return branch-ledger rows for one shipment owned by this SDK app.
+     * Empty list when the shipment exists but has no ledger entries yet.
+     * @param id
+     * @returns BranchLedgerAttributes Ok
+     * @throws ApiError
+     */
+    public static getShipmentLedger(
+        id: ShipmentId,
+    ): CancelablePromise<Array<BranchLedgerAttributes>> {
+        return __request(OpenAPI, {
+            method: 'GET',
+            url: '/sdk/v2/shipments/{id}/ledger',
             path: {
                 'id': id,
             },
@@ -94,6 +114,28 @@ export class SdkShipmentsControllerService {
         return __request(OpenAPI, {
             method: 'POST',
             url: '/sdk/v2/shipments/sentDataToCenter',
+            body: requestBody,
+            mediaType: 'application/json',
+        });
+    }
+    /**
+     * Request that the shipping tenant return this shipment.
+     * Operational status is unchanged until the tenant approves or rejects.
+     * @param id
+     * @param requestBody
+     * @returns HttpSuccess Ok
+     * @throws ApiError
+     */
+    public static requestReturn(
+        id: ShipmentId,
+        requestBody: SdkReturnRequestBody,
+    ): CancelablePromise<HttpSuccess> {
+        return __request(OpenAPI, {
+            method: 'POST',
+            url: '/sdk/v2/shipments/return-request/{id}',
+            path: {
+                'id': id,
+            },
             body: requestBody,
             mediaType: 'application/json',
         });

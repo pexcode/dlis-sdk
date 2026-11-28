@@ -11,6 +11,7 @@ import type { CostId } from './CostId';
 import type { EndpointId } from './EndpointId';
 import type { movementsAttributes } from './movementsAttributes';
 import type { ProofOfDeliveryType } from './ProofOfDeliveryType';
+import type { ReturnRequestStatusType } from './ReturnRequestStatusType';
 import type { SdkId } from './SdkId';
 import type { ShipmentChildItem } from './ShipmentChildItem';
 import type { ShipmentId } from './ShipmentId';
@@ -79,6 +80,19 @@ export type shipmentsAttributes = {
     proofOfDeliveryType?: ProofOfDeliveryType;
     proposedDeliveryDate?: string | null;
     tripId?: string | null;
+    /**
+     * SDK return-request workflow; null when no request has been made.
+     */
+    returnRequestStatus?: ReturnRequestStatusType | null;
+    /**
+     * Reason supplied by the SDK app when requesting a return.
+     */
+    returnRequestReason?: string | null;
+    /**
+     * Reason supplied by the tenant when rejecting a return request.
+     */
+    returnRequestRejectReason?: string | null;
+    returnRequestedAt?: string | null;
     movementShipmentGroup?: Array<movementsAttributes>;
     receiverInfo?: ClientAttributes;
     senderInfo?: ClientAttributes;

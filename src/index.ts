@@ -99,16 +99,16 @@ export class DLISystem {
     throw error;
   }
 
-  async CancelOne(id: string): Promise<HttpSuccess> {
-    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.canceled(id))
+  async CancelOne(shipmentId: string): Promise<HttpSuccess> {
+    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.canceled(shipmentId))
     if (result) {
       return result;
     }
     throw error;
   }
 
-  async ReportOne(id: string, body: any): Promise<HttpSuccess> {
-    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.reportShipment(id, body))
+  async reportShipment(shipmentId: string, body: any): Promise<HttpSuccess> {
+    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.reportShipment(shipmentId, body))
     if (result) {
       return result;
     }
@@ -123,6 +123,14 @@ export class DLISystem {
     throw error;
   }
 
+  async RequestToReturnShipment(shipmentId: string,reason:string): Promise<HttpSuccess> {
+    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.requestReturn(shipmentId,{reason:reason}))
+    if (result) {
+      return result;
+    }
+    throw error;
+  }
+
   async CalculateCost(params: CalculateCostAttributes): Promise<ShippingServiceData> {
     const { result, error } = await ApiCall(() => SdkControllerService.calculateCost(params))
     if (result) {
@@ -131,8 +139,8 @@ export class DLISystem {
     throw error;
   }
 
-  async SendDataToCenter(id: string[]): Promise<HttpSuccess> {
-    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.sendDataToCEnter({shipmentIds: id}))
+  async SendDataToCenter(shipmentId: string[]): Promise<HttpSuccess> {
+    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.sendDataToCEnter({shipmentIds: shipmentId}))
     if (result) {
       return result;
     }
@@ -165,6 +173,14 @@ export class DLISystem {
 
   async GetMyLedgerOverview(): Promise<SdkLedgerOverview> {
     const { result, error } = await ApiCall(() => SdkControllerService.getLedgerOverView())
+    if (result) {
+      return result;
+    }
+    throw error;
+  }
+  
+  async GetShipmentLedger(shipmentId:string): Promise<Array<BranchLedgerAttributes>> {
+    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.getShipmentLedger(shipmentId))
     if (result) {
       return result;
     }

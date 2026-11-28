@@ -27,6 +27,7 @@ export type BranchLedgerAttributes = {
     paymentDate?: string;
     isPaidOnline?: boolean;
     status: LedgerStatus;
+    remark?: string | null;
     createdAt?: string;
     updatedAt?: string;
 };
