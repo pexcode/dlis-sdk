@@ -2,7 +2,7 @@
 
 Official TypeScript/JavaScript SDK from [Pexcode](https://pexcode.com) for integrating with the **DLIS API** (delivery and logistics management platform).
 
-The SDK supports package creation, cost calculation, branch and region management, ledger tracking, and webhook configuration.
+The SDK supports shipment creation, status lookup, return requests, cost calculation, branch and region management, ledger tracking, and webhook configuration.
 
 ---
 
@@ -39,21 +39,11 @@ console.log(info);
 
 > **Note:** The SDK automatically uses API version `v3` via the `x-version` header.
 
-### Backward Compatibility
-
-For backward compatibility, you can import the legacy name `QDSystem` instead of `DLISystem`:
-
-```typescript
-import { QDSystem } from "@pexcode/dlis-sdk";
-
-const dlis = new QDSystem("https://your-api-base-url.com", "your-api-token");
-```
-
 ---
 
 ## Typical Workflow
 
-Common steps to create a new package:
+Common steps to create a new shipment:
 
 ```
 1. Fetch regions
@@ -61,8 +51,8 @@ Common steps to create a new package:
 3. Fetch company branches in the city
 4. Calculate shipping cost
 5. Check blacklist (optional)
-6. Create the package
-7. Send package data to the center
+6. Create the shipment(s)
+7. Send shipment data to the center
 ```
 
 ```typescript
@@ -75,12 +65,11 @@ const regions = await dlis.GetRegionsList(countryId);
 const cities = await dlis.GetCitiesListInByRegion(regions[0].id);
 
 const cityId = cities[0].id;
-const branches = await dlis.getCompanyListOfCity(cityId);
+const branches = await dlis.getCompanyListOfCity();
 const branch = branches[0];
 
 const cost = await dlis.CalculateCost({
   costId: branch.costModel![0].id,
-  branchId: branch.id,
   receiverCityId: cityId,
   receiverAddress: "10 Example Street",
   shippingOption: "standard",
@@ -94,28 +83,38 @@ await dlis.CheckBlackList({
   lastName: "Doe",
 });
 
-const pkg = await dlis.CreatePackage({
-  weight: 2,
-  shippingOption: "standard",
-  billingType: "prepaid",
-  proofOfDeliveryType: "signature",
-  branchId: branch.id,
-  costId: branch.costModel![0].id,
-  type: "Package",
-  note: "Store order",
-  pickup: false,
-  includeProducts: false,
-  isTesting: false,
-  receiverInfo: {
-    firstName: "John",
-    lastName: "Doe",
-    address: "10 Example Street",
-    phone: "+966500000000",
-    cityId,
+const shipments = await dlis.CreateShipment([
+  {
+    weight: 2,
+    shippingOption: "standard",
+    billingType: "prepaid",
+    proofOfDeliveryType: "signature",
+    costId: branch.costModel![0].id,
+    type: "Package",
+    note: "Store order",
+    pickup: false,
+    isTesting: false,
+    contentsItem: [
+      {
+        title: "Box A",
+        quantity: 2,
+        weight: 1.5,
+        type: "piece",
+        details: "Fragile",
+      },
+    ],
+    receiverInfo: {
+      firstName: "John",
+      lastName: "Doe",
+      address: "10 Example Street",
+      phone: "+966500000000",
+      cityId,
+      neighborhoodId: 5,
+    },
   },
-});
+]);
 
-await dlis.SendDataToCenter(pkg.id);
+await dlis.SendDataToCenter(shipments.map((shipment) => shipment.id));
 ```
 
 ---
@@ -127,13 +126,15 @@ await dlis.SendDataToCenter(pkg.id);
 | Method | Description |
 |--------|-------------|
 | `MyInfo()` | Returns connected SDK app info (status, limits, webhook, etc.) |
+| `GetMyTenantInfo()` | Returns the connected tenant details |
 | `getTenantBranches()` | Fetches all tenant branches |
-| `getCompanyListOfCity(cityId)` | Fetches company branches available in a given city |
+| `getCompanyListOfCity()` | Fetches available company branches |
 
 ```typescript
 const info = await dlis.MyInfo();
+const tenant = await dlis.GetMyTenantInfo();
 const branches = await dlis.getTenantBranches();
-const cityBranches = await dlis.getCompanyListOfCity(42);
+const cityBranches = await dlis.getCompanyListOfCity();
 ```
 
 ---
@@ -152,24 +153,28 @@ const cities = await dlis.GetCitiesListInByRegion(regions[0].id);
 
 ---
 
-### Packages
+### Shipments
 
 | Method | Description |
 |--------|-------------|
-| `GetList(page?, pageSize?)` | Fetches paginated package list (default: page 1, 10 items) |
-| `GetPackageDetails(id)` | Fetches a single package by ID |
-| `CreatePackage(payload)` | Creates a new package |
-| `CancelOne(id)` | Cancels a package |
-| `ReportOne(id, body)` | Reports an issue with a package |
-| `SendDataToCenter(id)` | Sends package data to the center after preparation |
+| `GetList(page?, pageSize?)` | Fetches paginated shipment list (default: page 1, 10 items) |
+| `GetShipmentDetails(id)` | Fetches a single shipment by ID |
+| `GetShipmentStatusList(ids)` | Returns current status for up to 20 shipment IDs (unknown/out-of-scope IDs are omitted) |
+| `CreateShipment(payload)` | Creates one or more shipments (accepts an array) |
+| `CancelOne(shipmentId)` | Cancels a shipment |
+| `reportShipment(shipmentId, body)` | Reports an issue with a shipment (`{ reportId: number }`) |
+| `RequestToReturnShipment(shipmentId, reason)` | Requests that the shipping tenant return the shipment; operational status is unchanged until the tenant approves or rejects |
+| `SendDataToCenter(shipmentIds)` | Sends shipment data to the center after preparation (accepts an array of IDs) |
 
 ```typescript
-const packages = await dlis.GetList(1, 20);
-const details = await dlis.GetPackageDetails("package-id");
-const created = await dlis.CreatePackage({ /* ... */ });
-await dlis.CancelOne("package-id");
-await dlis.ReportOne("package-id", { reason: "Delivery delayed" });
-await dlis.SendDataToCenter("package-id");
+const shipments = await dlis.GetList(1, 20);
+const details = await dlis.GetShipmentDetails("shipment-id");
+const statuses = await dlis.GetShipmentStatusList(["shipment-id-1", "shipment-id-2"]);
+const created = await dlis.CreateShipment([/* ... */]);
+await dlis.CancelOne("shipment-id");
+await dlis.reportShipment("shipment-id", { reportId: 1 });
+await dlis.RequestToReturnShipment("shipment-id", "Customer cancelled the order");
+await dlis.SendDataToCenter(["shipment-id"]);
 ```
 
 ---
@@ -178,13 +183,12 @@ await dlis.SendDataToCenter("package-id");
 
 | Method | Description |
 |--------|-------------|
-| `CalculateCost(params)` | Calculates shipping cost before creating a package |
+| `CalculateCost(params)` | Calculates shipping cost before creating a shipment |
 | `CheckBlackList(query)` | Checks receiver details against the blacklist |
 
 ```typescript
 const cost = await dlis.CalculateCost({
   costId: "cost-id",
-  branchId: "branch-id",
   receiverCityId: 42,
   receiverAddress: "10 Example Street",
   receiverLat: 24.7136,
@@ -208,12 +212,16 @@ const blacklistCheck = await dlis.CheckBlackList({
 |--------|-------------|
 | `GetMyLedgerOverview()` | Summary of current balance and unpaid amounts |
 | `GetMyLedger(year?, month?)` | Financial transaction history (optional year and month) |
+| `GetShipmentLedger(shipmentId)` | Branch-ledger rows for one shipment owned by this SDK app (empty list if the shipment has no ledger entries yet) |
 
 ```typescript
 const overview = await dlis.GetMyLedgerOverview();
 // overview.currentBalance, overview.unpaidIncome, overview.unpaidExpenses, overview.expectedBalance
 
 const ledger = await dlis.GetMyLedger(2026, 7);
+// ledger entries include paymentMethod, paymentId, paymentDate, isPaidOnline, limitedSdkId, shipmentId
+
+const shipmentLedger = await dlis.GetShipmentLedger("shipment-id");
 ```
 
 ---
@@ -236,27 +244,66 @@ await dlis.SetWebhook({
 
 ## Main Data Types
 
-### Create Package — `SdkPackagesCreationAttributes`
+### Create Shipment — `SdkShipmentsCreationAttributes`
+
+`CreateShipment` accepts an **array** of these objects.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `weight` | `number` | Yes | Package weight in kilograms |
+| `weight` | `number` | Yes | Shipment weight in kilograms |
 | `shippingOption` | `ShippingOption` | Yes | Shipping type |
 | `billingType` | `BillingType` | Yes | Billing type |
 | `proofOfDeliveryType` | `ProofOfDeliveryType` | Yes | Proof of delivery |
-| `branchId` | `string` | Yes | Branch ID |
 | `costId` | `string` | Yes | Cost model ID |
-| `type` | `PackageType` | Yes | Package type |
+| `type` | `CargoType` | Yes | Cargo type |
 | `note` | `string` | Yes | Notes |
 | `pickup` | `boolean` | Yes | Pickup from branch? |
-| `includeProducts` | `boolean` | Yes | Includes products? |
-| `isTesting` | `boolean` | Yes | Test package |
+| `isTesting` | `boolean` | Yes | Test shipment |
 | `receiverInfo` | `ClientCreationAttributes` | Yes | Receiver details |
 | `futureTenantId` | `string` | No | Future tenant ID |
-| `packageCost` | `number` | No | Package contents value |
-| `endpoint` | `string` | No | Specific delivery endpoint |
+| `codAmount` | `number` | No | Cash-on-delivery amount collected from the recipient |
+| `declaredValue` | `number \| null` | No | Declared contents value for insurance/customs |
+| `endpointId` | `string` | No | Specific delivery endpoint ID |
+| `contentsItem` | `ShipmentChildItem[] \| null` | No | Nested content line items; omitted/empty persists as null |
+
+### Child Item — `ShipmentChildItem`
+
+Optional line items on create (`contentsItem`). Operator UI usually omits `id`; SDK callers may send an external reference.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `title` | `string` | Yes | Item title |
+| `quantity` | `number` | Yes | Quantity (must be > 0) |
+| `weight` | `number` | Yes | Item weight (must be ≥ 0) |
+| `id` | `string \| number` | No | External reference id; omit when unused |
+| `type` | `string` | No | Free-text item type |
+| `details` | `string` | No | Free-text notes for this line item |
+
+### Status List Item — `ShipmentStatusListItem`
+
+Returned by `GetShipmentStatusList()`.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `id` | `string` | Yes | Shipment ID |
+| `publicTrackingId` | `string` | Yes | Customer-facing tracking code |
+| `status` | `number` | Yes | Current shipment status code |
+| `updatedAt` | `string` | No | Last status update timestamp |
+
+### Return Request Fields (on shipment details)
+
+Returned by `GetShipmentDetails()` / `GetList()` when a return has been requested. All are `null` until a return request exists.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `returnRequestStatus` | `ReturnRequestStatusType \| null` | SDK return-request workflow status |
+| `returnRequestReason` | `string \| null` | Reason supplied by the SDK app when requesting a return |
+| `returnRequestRejectReason` | `string \| null` | Reason supplied by the tenant when rejecting a return request |
+| `returnRequestedAt` | `string \| null` | Timestamp when the return was requested |
 
 ### Receiver Info — `ClientCreationAttributes`
+
+Used when creating a shipment (`receiverInfo`).
 
 | Field | Type | Required |
 |-------|------|----------|
@@ -265,10 +312,53 @@ await dlis.SetWebhook({
 | `address` | `string` | Yes |
 | `phone` | `string` | Yes |
 | `cityId` | `number` | Yes |
+| `neighborhoodId` | `number` | No |
 | `postCode` | `string` | No |
 | `email` | `string` | No |
 | `lng` / `lat` | `number` | No |
 | `houseNumber` | `string` | No |
+
+### Address Info — `ClientAddressAttributes`
+
+Returned on shipment details as `senderAddressInfo` and `receiverAddressInfo`, and on client details as `defaultAddress` / `addresses`.
+
+| Field | Type | Required |
+|-------|------|----------|
+| `id` | `string` | Yes |
+| `clientId` | `string` | Yes |
+| `countryId` | `number` | Yes |
+| `cityId` | `number` | Yes |
+| `address` | `string` | Yes |
+| `isDefault` | `boolean` | Yes |
+| `neighborhoodId` | `number \| null` | No |
+| `houseNumber` | `string \| null` | No |
+| `postCode` | `string \| null` | No |
+| `lat` / `lng` | `number \| null` | No |
+| `createdAt` / `updatedAt` | `string` | No |
+
+### Ledger Entry — `BranchLedgerAttributes`
+
+Returned by `GetMyLedger()` and `GetShipmentLedger()`.
+
+| Field | Type | Required |
+|-------|------|----------|
+| `id` | `string` | Yes |
+| `branchId` | `string` | Yes |
+| `referenceType` | `ReferenceType` | Yes |
+| `type` | `LedgerType` | Yes |
+| `category` | `LedgerCategory` | Yes |
+| `amount` | `number` | Yes |
+| `currency` | `Currencies` | Yes |
+| `status` | `LedgerStatus` | Yes |
+| `userId` | `string` | No |
+| `appId` | `string` | No |
+| `limitedSdkId` | `string` | No |
+| `shipmentId` | `string` | No |
+| `paymentMethod` | `PaymentMethod` | No |
+| `paymentId` | `string` | No |
+| `paymentDate` | `string` | No |
+| `isPaidOnline` | `boolean` | No |
+| `createdAt` / `updatedAt` | `string` | No |
 
 ---
 
@@ -298,12 +388,37 @@ await dlis.SetWebhook({
 | `signature` | Receiver signature |
 | `otp` | One-time password (OTP) |
 
-### `PackageType`
+### `CargoType`
 
 | Value | Description |
 |-------|-------------|
 | `Package` | Package |
 | `Document` | Document |
+| `Truck` | Truck |
+| `Container` | Container |
+
+### `ShipmentPlatform`
+
+| Value | Description |
+|-------|-------------|
+| `dlis` | DLIS platform |
+| `sdk` | SDK |
+| `android` | Android app |
+| `endpoint` | Endpoint |
+
+### `ReturnRequestStatusType`
+
+| Value | Description |
+|-------|-------------|
+| `PENDING` | Return requested; waiting for tenant decision |
+| `APPROVED` | Tenant approved the return |
+| `REJECTED` | Tenant rejected the return |
+
+### `PaymentMethod`
+
+| Value | Description |
+|-------|-------------|
+| `Cash` | Cash payment |
 
 ---
 
@@ -313,9 +428,9 @@ When a request fails, the SDK throws an `Error` with the server message. Handle 
 
 ```typescript
 try {
-  const pkg = await dlis.CreatePackage(payload);
+  const shipments = await dlis.CreateShipment([payload]);
 } catch (error) {
-  console.error("Failed to create package:", (error as Error).message);
+  console.error("Failed to create shipment:", (error as Error).message);
 }
 ```
 

@@ -4,8 +4,6 @@ import { branchesAttributes } from "./api/models/branchesAttributes";
 import { CalculateCostAttributes } from "./api/models/CalculateCostAttributes";
 import { CheckBlackListAttribute } from "./api/models/CheckBlackListAttribute";
 import { HttpSuccess } from "./api/models/HttpSuccess";
-import { packagesAttributes } from "./api/models/packagesAttributes";
-import { SdkPackagesCreationAttributes } from "./api/models/SdkPackagesCreationAttributes";
 import { SdkInfoAttributes } from "./api/models/SdkInfoAttributes";
 import { ShippingServiceData } from "./api/models/ShippingServiceData";
 import { regionsAttributes } from "./api/models/regionsAttributes";
@@ -14,8 +12,12 @@ import { BranchLedgerAttributes } from "./api/models/BranchLedgerAttributes";
 import { SdkLedgerOverview } from "./api/models/SdkLedgerOverview";
 import { SdkControllerService } from "./api/services/SdkControllerService";
 
-import { SdkPackagesControllerService } from "./api/services/SdkPackagesControllerService";
 import { SdkRegionsControllerService } from "./api/services/SdkRegionsControllerService";
+import { tenantsAttributes } from "./api/models/tenantsAttributes";
+import { SdkShipmentsControllerService } from "./api/services/SdkShipmentsControllerService";
+import { shipmentsAttributes } from "./api/models/shipmentsAttributes";
+import { SdkShipmentsCreationAttributes } from "./api/models/SdkShipmentsCreationAttributes";
+import { ShipmentStatusListItem } from "./api/models/ShipmentStatusListItem";
 
 const SDK_api_ver = "v3";
 
@@ -26,16 +28,16 @@ export class DLISystem {
     OpenAPI.HEADERS = { 'x-version': SDK_api_ver }
   }
 
-  async GetList(page: number = 1, pageSize: number = 10,): Promise<packagesAttributes[]> {
-    const { result, error } = await ApiCall(() => SdkPackagesControllerService.getList(page, pageSize))
+  async GetList(page: number = 1, pageSize: number = 10,): Promise<shipmentsAttributes[]> {
+    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.getList(page, pageSize))
     if (result) {
       return result;
     }
     throw error;
   }
 
-  async getCompanyListOfCity(cityId: number): Promise<branchesAttributes[]> {
-    const { result, error } = await ApiCall(() => SdkControllerService.getListOfCity(cityId))
+  async getCompanyListOfCity(): Promise<branchesAttributes[]> {
+    const { result, error } = await ApiCall(() => SdkControllerService.getListOfCity())
     if (result) {
       return result;
     }
@@ -44,6 +46,14 @@ export class DLISystem {
 
   async MyInfo(): Promise<SdkInfoAttributes> {
     const { result, error } = await ApiCall<SdkInfoAttributes>(() => SdkControllerService.getMyInfo())
+    if (result) {
+      return result;
+    }
+    throw error;
+  }
+  
+  async GetMyTenantInfo(): Promise<tenantsAttributes> {
+    const { result, error } = await ApiCall<tenantsAttributes>(() => SdkControllerService.getMyTenant())
     if (result) {
       return result;
     }
@@ -59,8 +69,22 @@ export class DLISystem {
   }
 
 
-  async GetPackageDetails(id: string): Promise<packagesAttributes> {
-    const { result, error } = await ApiCall(() => SdkPackagesControllerService.getPackageDetails(id))
+  async GetShipmentDetails(id: string): Promise<shipmentsAttributes> {
+    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.getShipmentDetails(id))
+    if (result) {
+      return result;
+    }
+    throw error;
+  }
+
+  /**
+   * Return current status for the given shipment ids belonging to this SDK app.
+   * At most 20 ids per request; unknown or out-of-scope ids are omitted.
+   */
+  async GetShipmentStatusList(shipmentIds: string[]): Promise<ShipmentStatusListItem[]> {
+    const { result, error } = await ApiCall(() =>
+      SdkShipmentsControllerService.getShipmentStatusList({ shipmentIds })
+    )
     if (result) {
       return result;
     }
@@ -68,31 +92,39 @@ export class DLISystem {
   }
 
   async CheckBlackList(query: CheckBlackListAttribute): Promise<CheckBlackListAttribute> {
-    const { result, error } = await ApiCall(() => SdkPackagesControllerService.checkBlackList(query))
+    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.checkBlackList(query))
     if (result) {
       return result;
     }
     throw error;
   }
 
-  async CancelOne(id: string): Promise<HttpSuccess> {
-    const { result, error } = await ApiCall(() => SdkPackagesControllerService.canceled(id))
+  async CancelOne(shipmentId: string): Promise<HttpSuccess> {
+    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.canceled(shipmentId))
     if (result) {
       return result;
     }
     throw error;
   }
 
-  async ReportOne(id: string, body: any): Promise<HttpSuccess> {
-    const { result, error } = await ApiCall(() => SdkPackagesControllerService.reportPackage(id, body))
+  async reportShipment(shipmentId: string, body: any): Promise<HttpSuccess> {
+    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.reportShipment(shipmentId, body))
     if (result) {
       return result;
     }
     throw error;
   }
 
-  async CreatePackage(payload: SdkPackagesCreationAttributes[]): Promise<packagesAttributes[]> {
-    const { result, error } = await ApiCall(() => SdkPackagesControllerService.createNewPackage(payload))
+  async CreateShipment(payload: SdkShipmentsCreationAttributes[]): Promise<shipmentsAttributes[]> {
+    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.createNewShipment(payload))
+    if (result) {
+      return result;
+    }
+    throw error;
+  }
+
+  async RequestToReturnShipment(shipmentId: string,reason:string): Promise<HttpSuccess> {
+    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.requestReturn(shipmentId,{reason:reason}))
     if (result) {
       return result;
     }
@@ -107,8 +139,8 @@ export class DLISystem {
     throw error;
   }
 
-  async SendDataToCenter(id: string[]): Promise<HttpSuccess> {
-    const { result, error } = await ApiCall(() => SdkPackagesControllerService.sendDataToCEnter({packageIds: id}))
+  async SendDataToCenter(shipmentId: string[]): Promise<HttpSuccess> {
+    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.sendDataToCEnter({shipmentIds: shipmentId}))
     if (result) {
       return result;
     }
@@ -146,6 +178,14 @@ export class DLISystem {
     }
     throw error;
   }
+  
+  async GetShipmentLedger(shipmentId:string): Promise<Array<BranchLedgerAttributes>> {
+    const { result, error } = await ApiCall(() => SdkShipmentsControllerService.getShipmentLedger(shipmentId))
+    if (result) {
+      return result;
+    }
+    throw error;
+  }
 
   async SetWebhook(payload: {
     host: string;
@@ -159,5 +199,3 @@ export class DLISystem {
     throw error;
   }
 }
-
-export { DLISystem as QDSystem };

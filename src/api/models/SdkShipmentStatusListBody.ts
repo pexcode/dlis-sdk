@@ -2,7 +2,8 @@
 /* istanbul ignore file */
 /* tslint:disable */
 /* eslint-disable */
-export enum PackageType {
-    PACKAGE = 'Package',
-    DOCUMENT = 'Document',
-}
+import type { ShipmentId } from './ShipmentId';
+export type SdkShipmentStatusListBody = {
+    shipmentIds?: Array<ShipmentId>;
+};
+
